@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مركز قيادة وإدارة منصات الرخصة المهنية — ETEC Pro Command Hub</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap');
+    body { font-family: 'Tajawal', system-ui, -apple-system, sans-serif; background-color: #f8fafc; color: #0f172a; }
+    .tab-btn.active { background-color: #0f172a; color: #ffffff; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18); }
+    .card-hover { transition: transform 0.18s ease, box-shadow 0.18s ease; }
+    .card-hover:hover { transform: translateY(-2px); box-shadow: 0 12px 24px -8px rgba(15, 23, 42, 0.12); }
+    .code-font { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; direction: ltr; unicode-bidi: isolate; }
+    .toast-enter { animation: slideUp 0.25s ease-out; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- PIN Lock Overlay -->
+  <div id="pin-lock-overlay" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-700/80 rounded-3xl shadow-2xl p-6 text-white text-center">
+      <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-slate-950 text-2xl font-extrabold shadow-lg">🔒</div>
+      <h2 class="text-xl font-extrabold tracking-tight">مركز قيادة منصات الرخصة المهنية</h2>
+      <p class="text-xs text-slate-400 mt-1 mb-5">أدخل الرمز السري (PIN) لفتح لوحة الإدارة</p>
+
+      <div class="mb-3">
+        <input
+          type="password"
+          id="pin-input"
+          inputmode="numeric"
+          maxlength="8"
+          autocomplete="off"
+          placeholder="••••"
+          class="w-full text-center text-2xl tracking-[0.5em] font-bold py-3 px-4 rounded-2xl bg-slate-800 border border-slate-700 text-emerald-300 focus:outline-none focus:border-emerald-400"
+        />
+      </div>
+
+      <p id="pin-error" class="hidden text-xs text-rose-400 font-semibold mb-3">الرمز السري غير صحيح، حاول مرة أخرى.</p>
+
+      <!-- Mobile-friendly Numeric Keypad -->
+      <div class="grid grid-cols-3 gap-2 mb-4" dir="ltr">
+        <button type="button" data-pin-key="1" class="pin-key py-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold transition cursor-pointer">1</button>
+        <button type="button" data-pin-key="2" class="pin-key py-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold transition cursor-pointer">2</button>
+        <button type="button" data-pin-key="3" class="pin-key py-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold transition cursor-pointer">3</button>
+        <button type="button" data-pin-key="4" class="pin-key py-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold transition cursor-pointer">4</button>
+        <button type="button" data-pin-key="5" class="pin-key py-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold transition cursor-pointer">5</button>
+        <button type="button" data-pin-key="6" class="pin-key py-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold transition cursor-pointer">6</button>
+        <button type="button" data-pin-key="7" class="pin-key py-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold transition cursor-pointer">7</button>
+        <button type="button" data-pin-key="8" class="pin-key py-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold transition cursor-pointer">8</button>
+        <button type="button" data-pin-key="9" class="pin-key py-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold transition cursor-pointer">9</button>
+        <button type="button" id="btn-pin-clear" class="py-3 rounded-xl bg-slate-800/70 hover:bg-rose-900/60 text-xs font-bold text-rose-300 transition cursor-pointer">مسح</button>
+        <button type="button" data-pin-key="0" class="pin-key py-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold transition cursor-pointer">0</button>
+        <button type="button" id="btn-pin-back" class="py-3 rounded-xl bg-slate-800/70 hover:bg-slate-700 text-base font-bold text-slate-300 transition cursor-pointer">⌫</button>
+      </div>
+
+      <label class="flex items-center justify-center gap-2 text-xs text-slate-300 mb-4 cursor-pointer select-none">
+        <input type="checkbox" id="pin-remember" checked class="rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-emerald-500" />
+        <span>تذكّر هذا الجهاز لمدة 7 أيام</span>
+      </label>
+
+      <button type="button" id="btn-pin-unlock" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition cursor-pointer shadow-lg">
+        فتح لوحة الإدارة
+      </button>
+    </div>
+  </div>
+
+  <!-- Change PIN Modal -->
+  <div id="pin-change-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 text-slate-800">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-extrabold text-slate-900">تغيير الرمز السري (PIN)</h3>
+        <button type="button" id="btn-close-pin-modal" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">الرمز السري الحالي</label>
+          <input type="password" id="pin-current-input" inputmode="numeric" maxlength="8" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-indigo-500" placeholder="أدخل الرمز الحالي" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">الرمز السري الجديد (4 إلى 8 أرقام)</label>
+          <input type="password" id="pin-new-input" inputmode="numeric" maxlength="8" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-indigo-500" placeholder="مثلاً: 5839" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">تأكيد الرمز الجديد</label>
+          <input type="password" id="pin-confirm-input" inputmode="numeric" maxlength="8" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-indigo-500" placeholder="أعد إدخال الرمز الجديد" />
+        </div>
+        <p id="pin-change-error" class="hidden text-xs text-rose-600 font-semibold"></p>
+      </div>
+      <div class="flex items-center justify-end gap-2 mt-5">
+        <button type="button" id="btn-cancel-pin-modal" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer">إلغاء</button>
+        <button type="button" id="btn-save-new-pin" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer">حفظ الرمز الجديد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="bg-gradient-to-l from-slate-900 via-indigo-950 to-slate-900 text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-slate-950 font-extrabold text-xl shadow">⚡</div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">مركز قيادة منصات الرخصة المهنية</h1>
+          <p class="text-xs text-slate-300">لوحة إدارة موحدة بصفر تكلفة • مرتبطة بـ <span class="code-font text-emerald-300" id="header-email">abuazoooz2009@gmail.com</span></p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-open-add-platform" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm transition cursor-pointer">
+          + إضافة منصة جديدة
+        </button>
+        <button id="btn-export-json" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs sm:text-sm border border-slate-700 transition cursor-pointer">
+          نسخ احتياطي (JSON)
+        </button>
+        <label class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs sm:text-sm border border-slate-700 transition cursor-pointer">
+          استعادة
+          <input type="file" id="input-import-json" accept="application/json" class="hidden" />
+        </label>
+        <button id="btn-open-pin-modal" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs sm:text-sm border border-slate-700 transition cursor-pointer" title="تغيير الرمز السري">
+          🔑 الرمز
+        </button>
+        <button id="btn-lock-now" type="button" class="px-3 py-2 rounded-xl bg-rose-900/70 hover:bg-rose-800 text-rose-100 font-bold text-xs sm:text-sm border border-rose-700/70 transition cursor-pointer" title="قفل اللوحة الآن">
+          🔒 قفل
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="bg-white/95 backdrop-blur border-b border-slate-200 text-slate-700">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-2 overflow-x-auto">
+        <button data-tab="platforms" class="tab-btn active whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold transition cursor-pointer">🚀 المنصات والروابط</button>
+        <button data-tab="vip" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold transition cursor-pointer">🎟️ أكواد المستشارين VIP (5 أيام)</button>
+        <button data-tab="tasks" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold transition cursor-pointer">✅ المهام والتذكيرات</button>
+        <button data-tab="email" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold transition cursor-pointer">📧 إشعارات الإيميل اليومية</button>
+        <button data-tab="analytics" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold transition cursor-pointer">📊 أهداف المبيعات والعائد</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-6">
+
+    <!-- Quick KPI Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="text-xs font-bold text-slate-500">المنصات المدارة</div>
+        <div class="mt-1 flex items-baseline justify-between">
+          <span id="kpi-platforms" class="text-2xl sm:text-3xl font-extrabold text-slate-900">2</span>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">0 ريال/شهر</span>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="text-xs font-bold text-slate-500">أكواد التقييم VIP المتاحة</div>
+        <div class="mt-1 flex items-baseline justify-between">
+          <span id="kpi-vip-avail" class="text-2xl sm:text-3xl font-extrabold text-indigo-700">15</span>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-bold">صلاحية 5 أيام</span>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="text-xs font-bold text-slate-500">المهام النشطة</div>
+        <div class="mt-1 flex items-baseline justify-between">
+          <span id="kpi-tasks-open" class="text-2xl sm:text-3xl font-extrabold text-amber-600">0</span>
+          <span id="kpi-tasks-done" class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold">0 مكتملة</span>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="text-xs font-bold text-slate-500">هدف العائد الشهري المخطط</div>
+        <div class="mt-1 flex items-baseline justify-between">
+          <span id="kpi-revenue" class="text-2xl sm:text-3xl font-extrabold text-emerald-700">0 ريال</span>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">قابل للتعديل</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: PLATFORMS -->
+    <section id="view-platforms" class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900">منصاتك الحالية والمستقبلية</h2>
+          <p class="text-sm text-slate-500">وصول سريع للمنصة الحية، جدول الأكواد في Google Sheets، مستودع GitHub، وروابط منتجات سلة المباشرة.</p>
+        </div>
+        <a href="https://s.salla.sa/auth" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition">
+          🛒 فتح لوحة تحكم سلة
+        </a>
+      </div>
+      <div id="platforms-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+    </section>
+
+    <!-- TAB 2: VIP 5-DAY CONSULTANT CODES -->
+    <section id="view-vip" class="hidden space-y-5">
+      <div class="bg-gradient-to-l from-indigo-900 to-slate-900 text-white rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="inline-block text-xs font-bold px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 mb-2">مفعّلة الآن في Google Sheets</span>
+          <h2 class="text-xl font-extrabold">خزنة أكواد المستشارين والمتخصصين (صلاحية 5 أيام كاملة)</h2>
+          <p class="text-sm text-slate-300 mt-1">كل كود يمنح المستشار تجربة كاملة لمدة 5 أيام من أول تسجيل دخول (5 محاولات + خزنة الأخطاء + الدليل البصري PDF + سند برو الذكي).</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button data-vip-filter="all" class="vip-filter-btn px-3 py-1.5 rounded-lg bg-white text-slate-900 text-xs font-bold cursor-pointer">الكل (15)</button>
+          <button data-vip-filter="bio" class="vip-filter-btn px-3 py-1.5 rounded-lg bg-white/15 text-white text-xs font-bold cursor-pointer">أحيائي برو (5)</button>
+          <button data-vip-filter="m1" class="vip-filter-btn px-3 py-1.5 rounded-lg bg-white/15 text-white text-xs font-bold cursor-pointer">رياضيات 1 (5)</button>
+          <button data-vip-filter="m2" class="vip-filter-btn px-3 py-1.5 rounded-lg bg-white/15 text-white text-xs font-bold cursor-pointer">رياضيات 2 (5)</button>
+        </div>
+      </div>
+
+      <div id="vip-table-wrap" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="w-full text-right text-sm">
+          <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+            <tr>
+              <th class="py-3 px-4 font-bold">المنصة / المسار</th>
+              <th class="py-3 px-4 font-bold">كود التقييم (5 أيام)</th>
+              <th class="py-3 px-4 font-bold">اسم المستشار / ملاحظة</th>
+              <th class="py-3 px-4 font-bold">الحالة</th>
+              <th class="py-3 px-4 font-bold">إجراءات سريعة</th>
+            </tr>
+          </thead>
+          <tbody id="vip-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: TASKS & REMINDERS -->
+    <section id="view-tasks" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <h2 class="text-lg font-extrabold text-slate-900 mb-3">➕ إضافة مهمة تشغيلية أو تسويقية جديدة</h2>
+        <form id="form-add-task" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <input id="task-title" type="text" required placeholder="عنوان المهمة (مثال: نشر فيديو تيك توك لرياضيات برو)" class="lg:col-span-2 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <select id="task-platform" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+            <option value="عام / جميع المنصات">عام / جميع المنصات</option>
+            <option value="أحيائي برو">أحيائي برو</option>
+            <option value="رياضيات برو">رياضيات برو</option>
+            <option value="متجر سلة">متجر سلة</option>
+          </select>
+          <input id="task-date" type="datetime-local" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          <div class="flex gap-2">
+            <select id="task-priority" class="flex-1 px-2.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="عاجل">🔴 عاجل</option>
+              <option value="مهم" selected>🟡 مهم</option>
+              <option value="عادي">🟢 عادي</option>
+            </select>
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm cursor-pointer">إضافة</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-2">
+          <button data-task-filter="all" class="task-filter-btn px-3.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">الكل</button>
+          <button data-task-filter="open" class="task-filter-btn px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer">قيد التنفيذ</button>
+          <button data-task-filter="done" class="task-filter-btn px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer">مكتملة</button>
+        </div>
+        <button id="btn-export-all-ics" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+          📅 تصدير كل المهام النشطة لتقويم الجوال (.ics)
+        </button>
+      </div>
+
+      <div id="tasks-list" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB 4: EMAIL NOTIFICATIONS & AUTOMATED DAILY DIGEST -->
+    <section id="view-email" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <h2 class="text-lg font-extrabold text-slate-900">⚙️ إعدادات الإشعارات والبريد</h2>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">البريد الإلكتروني المستلم للتقارير</label>
+            <input id="cfg-email" type="email" value="abuazoooz2009@gmail.com" class="w-full code-font px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">حد التنبيه لنفاد الأكواد (يرسل تحذيراً إذا قل المخزون عن)</label>
+            <input id="cfg-threshold" type="number" min="1" max="50" value="5" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <button id="btn-save-email-cfg" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm cursor-pointer">
+            حفظ وتحديث سكربت الإشعارات
+          </button>
+          <button id="btn-send-mailto-summary" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm cursor-pointer">
+            ✉️ إرسال ملخص المهام الحالية إلى إيميلي الآن
+          </button>
+        </div>
+
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">0 ريال/شهر — تلقائي يومياً</span>
+              <h2 class="text-lg font-extrabold text-slate-900 mt-1">سكربت التقرير اليومي وتنبيهات نفاد الأكواد إلى بريدك (Gmail)</h2>
+            </div>
+            <button id="btn-copy-gas" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+              📋 نسخ السكربت بالكامل
+            </button>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            الصق هذا السكربت مرة واحدة في أي مشروع Apps Script (أو داخل جدول «رياضيات برو») ثم شغّل دالة <span class="code-font font-bold">installDailyTrigger()</span> لمرة واحدة فقط. سيرسل لك كل صباح الساعة 8:00 تقريراً تلقائياً إلى <span class="code-font font-bold" id="inline-email-ref">abuazoooz2009@gmail.com</span> بعدد التفعيلات الجديدة، المخزون المتبقي في كل منصة، وتنبيه أحمر إذا قلّت أكواد أي باقة عن الحد المحدد، مع تتبع استخدام أكواد المستشارين VIP.
+          </p>
+          <pre id="gas-code-box" class="code-font text-xs bg-slate-950 text-emerald-300 p-4 rounded-xl overflow-x-auto max-h-80 leading-relaxed"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ANALYTICS & REVENUE PLANNER -->
+    <section id="view-analytics" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <h2 class="text-lg font-extrabold text-slate-900">🎯 حاسبة الهدف الشهري للمنصات</h2>
+          <p class="text-xs text-slate-500">أدخل عدد الاشتراكات المستهدف شهرياً لكل باقة لقياس العائد الصافي المتوقع (بتكلفة تشغيل 0 ريال).</p>
+          <div class="space-y-3 text-sm">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">باقة 14 يوماً (49 ريال) — عدد الاشتراكات</label>
+              <input id="goal-14d" type="number" min="0" value="30" class="goal-input w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">باقة 60 يوماً (89 ريال) — عدد الاشتراكات</label>
+              <input id="goal-60d" type="number" min="0" value="60" class="goal-input w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">باقة الزملاء 5 أكواد (349 ريال) — عدد الحزم</label>
+              <input id="goal-90d" type="number" min="0" value="10" class="goal-input w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">عدد المنصات النشطة في الحساب</label>
+              <input id="goal-platforms" type="number" min="1" max="20" value="2" class="goal-input w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+          </div>
+          <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+            <div class="text-xs text-emerald-800 font-bold">إجمالي العائد الشهري المستهدف</div>
+            <div id="calc-total-rev" class="text-2xl font-extrabold text-emerald-900 mt-1">0 ريال</div>
+            <div id="calc-total-subs" class="text-xs text-emerald-700 mt-1">0 مستفيد شهرياً</div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 class="text-base font-extrabold text-slate-900 mb-3">توزيع العائد الشهري المستهدف حسب الباقة (ريال سعودي)</h3>
+          <div class="relative h-72">
+            <canvas id="revenue-chart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Add Platform Modal -->
+  <div id="modal-add-platform" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-slate-900">➕ إضافة منصة تخصص جديدة</h3>
+        <button id="btn-close-modal" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">✕</button>
+      </div>
+      <form id="form-add-platform" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">اسم المنصة</label>
+          <input id="np-name" type="text" required placeholder="مثال: إنجليزي برو | English Pro" class="w-full px-3.5 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">التخصص / المسارات</label>
+            <input id="np-sub" type="text" required placeholder="مثال: الرخصة المهنية — اللغة الإنجليزية" class="w-full px-3.5 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">الحالة</label>
+            <select id="np-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              <option value="مفعّلة ومباشرة">🟢 مفعّلة ومباشرة</option>
+              <option value="قيد التجهيز" selected>🟡 قيد التجهيز</option>
+              <option value="مخطط لها">🔵 مخطط لها</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">رابط المنصة (GitHub Pages)</label>
+          <input id="np-live" type="url" placeholder="https://abuazoooz2009-ai.github.io/..." class="w-full code-font px-3.5 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">رابط جدول الأكواد (Google Sheets)</label>
+          <input id="np-sheet" type="url" placeholder="https://docs.google.com/spreadsheets/d/..." class="w-full code-font px-3.5 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">رابط المتجر في سلة</label>
+          <input id="np-salla" type="url" value="https://salla.sa/c.s.d" class="w-full code-font px-3.5 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="btn-cancel-modal" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold cursor-pointer">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">حفظ المنصة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 left-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-bold toast-enter"></div>
+
+  <script>
+    (function() {
+      const STORAGE_KEY = "etec_pro_command_hub_v1";
+
+      const DEFAULT_STATE = {
+        email: "abuazoooz2009@gmail.com",
+        lowStockThreshold: 5,
+        goals: { p14: 30, p60: 60, p90: 10, platforms: 2 },
+        platforms: [
+          {
+            id: "ahyai",
+            name: "أحيائي برو | Ahyai Pro",
+            subtitle: "الرخصة المهنية — تخصص الأحياء (v4.3)",
+            status: "مفعّلة ومباشرة",
+            badgeColor: "emerald",
+            liveUrl: "https://abuazoooz2009-ai.github.io/ahyai-pro/",
+            sheetUrl: "https://docs.google.com/spreadsheets/d/1WK1OCYPHvfCZPWeT2QX1d793D-P4m_GrClMr4VfVNbI/edit",
+            sheetId: "1WK1OCYPHvfCZPWeT2QX1d793D-P4m_GrClMr4VfVNbI",
+            githubUrl: "https://github.com/abuazoooz2009-ai/ahyai-pro",
+            sallaLinks: [
+              { label: "باقة 14 يوماً (49 ريال)", url: "https://salla.sa/c.s.d/اشتراك-منصة-أحيائي-برو-باقة-المراجعة-المركزة-14-يوماً-محاولتان/p976081934" },
+              { label: "باقة 60 يوماً (89 ريال)", url: "https://salla.sa/c.s.d/اشتراك-منصة-أحيائي-برو-باقة-الجاهزية-الكاملة-60-يوماً-5-محاولات/p717189165" },
+              { label: "باقة الزملاء 90 يوماً (349 ريال)", url: "https://salla.sa/c.s.d/اشتراك-منصة-أحيائي-برو-باقة-الزملاء-5-أكواد-مستقلة-90-يوماً/p853876893" }
+            ],
+            builtin: true
+          },
+          {
+            id: "math",
+            name: "رياضيات برو | Math Pro",
+            subtitle: "مسار الرياضيات 1 (ابتدائي/متوسط) + مسار الرياضيات 2 (ثانوي) (v4.3)",
+            status: "مفعّلة ومباشرة",
+            badgeColor: "indigo",
+            liveUrl: "https://abuazoooz2009-ai.github.io/math-pro/",
+            sheetUrl: "https://docs.google.com/spreadsheets/d/1H5f_eG7Q2snv2qWRL8jhQfehpXkgZM6trj9zBDjfJPw/edit",
+            sheetId: "1H5f_eG7Q2snv2qWRL8jhQfehpXkgZM6trj9zBDjfJPw",
+            githubUrl: "https://github.com/abuazoooz2009-ai/math-pro",
+            sallaLinks: [
+              { label: "رياضيات 1 — 14 يوماً", url: "https://salla.sa/c.s.d/مسار-الرياضيات-1-باقة-المراجعة-المركزة-14-يوماً/p1488061476" },
+              { label: "رياضيات 1 — 60 يوماً", url: "https://salla.sa/c.s.d/مسار-الرياضيات-1-باقة-الجاهزية-الكاملة-60-يوماً/p2073792199" },
+              { label: "رياضيات 1 — الزملاء", url: "https://salla.sa/c.s.d/اشتراك-منصة-رياضيات-برو-مسار-رياضيات-1-باقة-الزملاء-5-أكواد-مستقلة-90-يوماً/p342670341" },
+              { label: "رياضيات 2 — 14 يوماً", url: "https://salla.sa/c.s.d/اشتراك-منصة-رياضيات-برو-مسار-رياضيات-2-باقة-المراجعة-المركزة-14-يوماً-محاولتان/p791479591" },
+              { label: "رياضيات 2 — 60 يوماً", url: "https://salla.sa/c.s.d/اشتراك-منصة-رياضيات-برو-مسار-رياضيات-2-باقة-الجاهزية-الكاملة-60-يوماً-5-محاولات/p1989978346" },
+              { label: "رياضيات 2 — الزملاء", url: "https://salla.sa/c.s.d/اشتراك-منصة-رياضيات-برو-مسار-رياضيات-2-باقة-الزملاء-5-أكواد-مستقلة-90-يوماً/p1754121627" }
+            ],
+            builtin: true
+          }
+        ],
+        vipCodes: [
+          { code: "BIO-VIP5-EMGHQD", track: "bio", label: "أحيائي برو", url: "https://abuazoooz2009-ai.github.io/ahyai-pro/", assignedTo: "", sent: false },
+          { code: "BIO-VIP5-LXK3KC", track: "bio", label: "أحيائي برو", url: "https://abuazoooz2009-ai.github.io/ahyai-pro/", assignedTo: "", sent: false },
+          { code: "BIO-VIP5-5GP5RK", track: "bio", label: "أحيائي برو", url: "https://abuazoooz2009-ai.github.io/ahyai-pro/", assignedTo: "", sent: false },
+          { code: "BIO-VIP5-6UL2UQ", track: "bio", label: "أحيائي برو", url: "https://abuazoooz2009-ai.github.io/ahyai-pro/", assignedTo: "", sent: false },
+          { code: "BIO-VIP5-TWN2HM", track: "bio", label: "أحيائي برو", url: "https://abuazoooz2009-ai.github.io/ahyai-pro/", assignedTo: "", sent: false },
+          { code: "MATH1-VIP5-JL8VHU", track: "m1", label: "رياضيات 1 (ابتدائي/متوسط)", url: "https://abuazoooz2009-ai.github.io/math-pro/", assignedTo: "", sent: false },
+          { code: "MATH1-VIP5-89AAHA", track: "m1", label: "رياضيات 1 (ابتدائي/متوسط)", url: "https://abuazoooz2009-ai.github.io/math-pro/", assignedTo: "", sent: false },
+          { code: "MATH1-VIP5-D87PKJ", track: "m1", label: "رياضيات 1 (ابتدائي/متوسط)", url: "https://abuazoooz2009-ai.github.io/math-pro/", assignedTo: "", sent: false },
+          { code: "MATH1-VIP5-T76WH4", track: "m1", label: "رياضيات 1 (ابتدائي/متوسط)", url: "https://abuazoooz2009-ai.github.io/math-pro/", assignedTo: "", sent: false },
+          { code: "MATH1-VIP5-R5VAUX", track: "m1", label: "رياضيات 1 (ابتدائي/متوسط)", url: "https://abuazoooz2009-ai.github.io/math-pro/", assignedTo: "", sent: false },
+          { code: "MATH2-VIP5-VUEV3J", track: "m2", label: "رياضيات 2 (ثانوي)", url: "https://abuazoooz2009-ai.github.io/math-pro/", assignedTo: "", sent: false },
+          { code: "MATH2-VIP5-W8GNXH", track: "m2", label: "رياضيات 2 (ثانوي)", url: "https://abuazoooz2009-ai.github.io/math-pro/", assignedTo: "", sent: false },
+          { code: "MATH2-VIP5-9S62S6", track: "m2", label: "رياضيات 2 (ثانوي)", url: "https://abuazoooz2009-ai.github.io/math-pro/", assignedTo: "", sent: false },
+          { code: "MATH2-VIP5-SLESHG", track: "m2", label: "رياضيات 2 (ثانوي)", url: "https://abuazoooz2009-ai.github.io/math-pro/", assignedTo: "", sent: false },
+          { code: "MATH2-VIP5-EUSMQ2", track: "m2", label: "رياضيات 2 (ثانوي)", url: "https://abuazoooz2009-ai.github.io/math-pro/", assignedTo: "", sent: false }
+        ],
+        tasks: [
+          { id: "t1", title: "رفع نسخة index.html المحدثة (بروابط سلة الـ 6) على مستودع math-pro", platform: "رياضيات برو", priority: "عاجل", due: "2026-12-19T16:00", done: false },
+          { id: "t2", title: "إرسال أكواد التقييم VIP (5 أيام) لأول 3 مستشارين تعليميين وجمع ملاحظاتهم", platform: "عام / جميع المنصات", priority: "مهم", due: "2026-12-20T10:00", done: false },
+          { id: "t3", title: "تفعيل سكربت التقرير اليومي لإشعارات البريد في Google Apps Script", platform: "عام / جميع المنصات", priority: "مهم", due: "2026-12-20T18:00", done: false },
+          { id: "t4", title: "نشر الفيديو الترويجي (30 ثانية) على تيك توك ومنصة X مع رابط البايو", platform: "رياضيات برو", priority: "عادي", due: "2026-12-21T20:00", done: false }
+        ]
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+          const parsed = JSON.parse(raw);
+          return Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed);
+        } catch (e) {
+          return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      let state = loadState();
+      let currentVipFilter = "all";
+      let currentTaskFilter = "all";
+      let revChart = null;
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.remove("hidden");
+        clearTimeout(el._timer);
+        el._timer = setTimeout(function() { el.classList.add("hidden"); }, 2800);
+      }
+
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function() {
+            showToast(successMsg || "تم النسخ بنجاح");
+          }).catch(function() { fallbackCopy(text, successMsg); });
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); showToast(successMsg || "تم النسخ بنجاح"); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      function esc(str) {
+        return String(str || "").replace(/[&<>"']/g, function(m) {
+          return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[m];
+        });
+      }
+
+      function updateKPIs() {
+        document.getElementById("header-email").textContent = state.email;
+        document.getElementById("kpi-platforms").textContent = state.platforms.length;
+        const availVip = state.vipCodes.filter(function(c) { return !c.sent; }).length;
+        document.getElementById("kpi-vip-avail").textContent = availVip + " / " + state.vipCodes.length;
+        const openTasks = state.tasks.filter(function(t) { return !t.done; }).length;
+        const doneTasks = state.tasks.filter(function(t) { return t.done; }).length;
+        document.getElementById("kpi-tasks-open").textContent = openTasks;
+        document.getElementById("kpi-tasks-done").textContent = doneTasks + " مكتملة";
+
+        const g = state.goals;
+        const perPlat = (g.p14 * 49) + (g.p60 * 89) + (g.p90 * 349);
+        const totalRev = perPlat * Math.max(1, g.platforms);
+        document.getElementById("kpi-revenue").textContent = totalRev.toLocaleString("en-US") + " ريال";
+      }
+
+      function renderPlatforms() {
+        const grid = document.getElementById("platforms-grid");
+        grid.innerHTML = state.platforms.map(function(p) {
+          const sallaHtml = (p.sallaLinks || []).map(function(l) {
+            return '<a href="' + esc(l.url) + '" target="_blank" rel="noopener" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 font-bold transition">' + esc(l.label) + ' ↗</a>';
+          }).join("");
+          const delBtn = p.builtin ? "" : '<button data-del-plat="' + esc(p.id) + '" class="text-xs text-rose-600 hover:text-rose-800 font-bold cursor-pointer">حذف</button>';
+          return (
+            '<div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm card-hover flex flex-col justify-between gap-4">' +
+              '<div>' +
+                '<div class="flex items-start justify-between gap-2">' +
+                  '<div>' +
+                    '<span class="inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 mb-1.5">' + esc(p.status) + '</span>' +
+                    '<h3 class="text-lg font-extrabold text-slate-900">' + esc(p.name) + '</h3>' +
+                    '<p class="text-xs text-slate-500 mt-0.5">' + esc(p.subtitle) + '</p>' +
+                  '</div>' +
+                  delBtn +
+                '</div>' +
+                '<div class="grid grid-cols-3 gap-2 mt-4">' +
+                  (p.liveUrl ? '<a href="' + esc(p.liveUrl) + '" target="_blank" rel="noopener" class="text-center py-2 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">🌐 المنصة الحية</a>' : '') +
+                  (p.sheetUrl ? '<a href="' + esc(p.sheetUrl) + '" target="_blank" rel="noopener" class="text-center py-2 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">📊 جدول الأكواد</a>' : '') +
+                  (p.githubUrl ? '<a href="' + esc(p.githubUrl) + '" target="_blank" rel="noopener" class="text-center py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">⚙️ GitHub</a>' : '') +
+                '</div>' +
+              '</div>' +
+              (sallaHtml ? '<div class="pt-3 border-t border-slate-100"><div class="text-xs font-bold text-slate-500 mb-2">روابط منتجات سلة المباشرة:</div><div class="flex flex-wrap gap-1.5">' + sallaHtml + '</div></div>' : '') +
+            '</div>'
+          );
+        }).join("");
+
+        grid.querySelectorAll("[data-del-plat]").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const pid = btn.getAttribute("data-del-plat");
+            state.platforms = state.platforms.filter(function(x) { return x.id !== pid; });
+            saveState();
+            renderPlatforms();
+            updateKPIs();
+            showToast("تم حذف المنصة من اللوحة");
+          });
+        });
+      }
+
+      function renderVipCodes() {
+        const tbody = document.getElementById("vip-tbody");
+        const filtered = state.vipCodes.filter(function(c) {
+          return currentVipFilter === "all" || c.track === currentVipFilter;
+        });
+        tbody.innerHTML = filtered.map(function(c) {
+          const badgeClass = c.sent ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800";
+          const badgeTxt = c.sent ? "مُرسل لمستشار" : "متاح للاستخدام";
+          return (
+            '<tr class="hover:bg-slate-50">' +
+              '<td class="py-3 px-4 font-bold text-slate-800">' + esc(c.label) + '</td>' +
+              '<td class="py-3 px-4"><span class="code-font font-extrabold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">' + esc(c.code) + '</span></td>' +
+              '<td class="py-3 px-4"><input type="text" data-vip-note="' + esc(c.code) + '" value="' + esc(c.assignedTo) + '" placeholder="اكتب اسم المستشار..." class="w-44 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs" /></td>' +
+              '<td class="py-3 px-4"><button data-vip-toggle="' + esc(c.code) + '" class="px-2.5 py-1 rounded-full text-xs font-bold cursor-pointer ' + badgeClass + '">' + badgeTxt + '</button></td>' +
+              '<td class="py-3 px-4"><div class="flex flex-wrap gap-1.5">' +
+                '<button data-vip-copy="' + esc(c.code) + '" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">نسخ الكود</button>' +
+                '<button data-vip-invite="' + esc(c.code) + '" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">نسخ رسالة الدعوة</button>' +
+              '</div></td>' +
+            '</tr>'
+          );
+        }).join("");
+
+        tbody.querySelectorAll("[data-vip-note]").forEach(function(inp) {
+          inp.addEventListener("input", function() {
+            const code = inp.getAttribute("data-vip-note");
+            const item = state.vipCodes.find(function(x) { return x.code === code; });
+            if (item) { item.assignedTo = inp.value; saveState(); }
+          });
+        });
+
+        tbody.querySelectorAll("[data-vip-toggle]").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const code = btn.getAttribute("data-vip-toggle");
+            const item = state.vipCodes.find(function(x) { return x.code === code; });
+            if (item) { item.sent = !item.sent; saveState(); renderVipCodes(); updateKPIs(); }
+          });
+        });
+
+        tbody.querySelectorAll("[data-vip-copy]").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            copyText(btn.getAttribute("data-vip-copy"), "تم نسخ كود التقييم");
+          });
+        });
+
+        tbody.querySelectorAll("[data-vip-invite]").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const code = btn.getAttribute("data-vip-invite");
+            const item = state.vipCodes.find(function(x) { return x.code === code; });
+            if (!item) return;
+            const msg =
+              "السلام عليكم ورحمة الله وبركاته،\n" +
+              "يسعدنا جداً دعوتكم لتجربة وتقييم منصة «" + item.label + "» للرخصة المهنية بكامل خدماتها التفاعلية.\n\n" +
+              "• رابط المنصة: " + item.url + "\n" +
+              "• كود التقييم الخاص (VIP): " + item.code + "\n" +
+              "• الصلاحية: 5 أيام كاملة من لحظة أول تفعيل (5 محاولات + بنك الأسئلة العلاجي + خزنة الأخطاء + الدليل البصري PDF + مساعد سند برو الذكي).\n\n" +
+              "نقدّر كثيراً مرئياتكم وملاحظاتكم التطويرية بعد التجربة.";
+            item.sent = true;
+            saveState();
+            renderVipCodes();
+            updateKPIs();
+            copyText(msg, "تم نسخ رسالة الدعوة وتحديد الكود كمُرسل");
+          });
+        });
+      }
+
+      function makeIcsForTasks(tasksList) {
+        function fmtDate(dtStr) {
+          const d = dtStr ? new Date(dtStr) : new Date(Date.now() + 3600000);
+          const pad = function(n) { return String(n).padStart(2, "0"); };
+          return d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + "T" + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + "00Z";
+        }
+        const events = tasksList.map(function(t, idx) {
+          const start = fmtDate(t.due);
+          const endDate = t.due ? new Date(new Date(t.due).getTime() + 1800000) : new Date(Date.now() + 5400000);
+          const end = fmtDate(endDate.toISOString());
+          return [
+            "BEGIN:VEVENT",
+            "UID:etec-hub-" + t.id + "-" + idx + "@commandhub",
+            "DTSTAMP:" + fmtDate(new Date().toISOString()),
+            "DTSTART:" + start,
+            "DTEND:" + end,
+            "SUMMARY:⚡ [" + t.platform + "] " + t.title,
+            "DESCRIPTION:أولوية: " + t.priority + " — تذكير من مركز قيادة منصات الرخصة المهنية",
+            "BEGIN:VALARM",
+            "TRIGGER:-PT15M",
+            "ACTION:DISPLAY",
+            "DESCRIPTION:" + t.title,
+            "END:VALARM",
+            "END:VEVENT"
+          ].join("\r\n");
+        }).join("\r\n");
+
+        return "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//ETEC Pro Command Hub//AR\r\n" + events + "\r\nEND:VCALENDAR\r\n";
+      }
+
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime || "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+      }
+
+      function makeGCalUrl(t) {
+        const d = t.due ? new Date(t.due) : new Date(Date.now() + 3600000);
+        const e = new Date(d.getTime() + 1800000);
+        const pad = function(n) { return String(n).padStart(2, "0"); };
+        const f = function(x) { return x.getUTCFullYear() + pad(x.getUTCMonth() + 1) + pad(x.getUTCDate()) + "T" + pad(x.getUTCHours()) + pad(x.getUTCMinutes()) + "00Z"; };
+        return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent("⚡ [" + t.platform + "] " + t.title) + "&dates=" + f(d) + "/" + f(e) + "&details=" + encodeURIComponent("أولوية: " + t.priority + " — مركز قيادة منصات الرخصة المهنية");
+      }
+
+      function renderTasks() {
+        const list = document.getElementById("tasks-list");
+        const filtered = state.tasks.filter(function(t) {
+          if (currentTaskFilter === "open") return !t.done;
+          if (currentTaskFilter === "done") return t.done;
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          list.innerHTML = '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-400 text-sm">لا توجد مهام في هذا التصنيف حالياً.</div>';
+          return;
+        }
+
+        list.innerHTML = filtered.map(function(t) {
+          const prioBadge = t.priority === "عاجل" ? "bg-rose-100 text-rose-800" : (t.priority === "مهم" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800");
+          const dueLabel = t.due ? t.due.replace("T", " — ") : "بدون موعد محدد";
+          return (
+            '<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3 ' + (t.done ? 'opacity-65' : '') + '">' +
+              '<div class="flex items-start gap-3">' +
+                '<input type="checkbox" data-task-chk="' + esc(t.id) + '" ' + (t.done ? 'checked' : '') + ' class="mt-1 w-5 h-5 accent-emerald-600 cursor-pointer" />' +
+                '<div>' +
+                  '<div class="font-bold text-slate-900 ' + (t.done ? 'line-through text-slate-500' : '') + '">' + esc(t.title) + '</div>' +
+                  '<div class="flex flex-wrap items-center gap-2 mt-1 text-xs">' +
+                    '<span class="px-2 py-0.5 rounded-full font-bold ' + prioBadge + '">' + esc(t.priority) + '</span>' +
+                    '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold">' + esc(t.platform) + '</span>' +
+                    '<span class="text-slate-500 code-font">⏰ ' + esc(dueLabel) + '</span>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="flex flex-wrap items-center gap-1.5">' +
+                '<button data-task-ics="' + esc(t.id) + '" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">📅 .ics</button>' +
+                '<a href="' + makeGCalUrl(t) + '" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">Google Calendar ↗</a>' +
+                '<button data-task-del="' + esc(t.id) + '" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">حذف</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+
+        list.querySelectorAll("[data-task-chk]").forEach(function(chk) {
+          chk.addEventListener("change", function() {
+            const id = chk.getAttribute("data-task-chk");
+            const item = state.tasks.find(function(x) { return x.id === id; });
+            if (item) { item.done = chk.checked; saveState(); renderTasks(); updateKPIs(); }
+          });
+        });
+
+        list.querySelectorAll("[data-task-ics]").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const id = btn.getAttribute("data-task-ics");
+            const item = state.tasks.find(function(x) { return x.id === id; });
+            if (item) {
+              downloadFile("task-" + id + ".ics", makeIcsForTasks([item]), "text/calendar;charset=utf-8");
+              showToast("تم تنزيل تذكير التقويم (.ics)");
+            }
+          });
+        });
+
+        list.querySelectorAll("[data-task-del]").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const id = btn.getAttribute("data-task-del");
+            state.tasks = state.tasks.filter(function(x) { return x.id !== id; });
+            saveState();
+            renderTasks();
+            updateKPIs();
+            showToast("تم حذف المهمة");
+          });
+        });
+      }
+
+      function buildGasScript() {
+        const email = state.email || "abuazoooz2009@gmail.com";
+        const thresh = Number(state.lowStockThreshold) || 5;
+        return [
+          "/**",
+          " * مؤتمت التقارير اليومية وتنبيهات نفاد الأكواد — مركز قيادة منصات الرخصة المهنية",
+          " * التكلفة: 0 ريال/شهر (يعمل عبر Google Apps Script MailApp)",
+          " */",
+          'var ADMIN_EMAIL = "' + email + '";',
+          "var LOW_STOCK_THRESHOLD = " + thresh + ";",
+          "",
+          "var PLATFORMS = [",
+          '  { name: "أحيائي برو", sheetId: "1WK1OCYPHvfCZPWeT2QX1d793D-P4m_GrClMr4VfVNbI", mode: "bio" },',
+          '  { name: "رياضيات برو (1 و 2)", sheetId: "1H5f_eG7Q2snv2qWRL8jhQfehpXkgZM6trj9zBDjfJPw", mode: "math" }',
+          "];",
+          "",
+          "// شغّل هذه الدالة مرة واحدة فقط لتفعيل التقرير اليومي الساعة 8 صباحاً",
+          "function installDailyTrigger() {",
+          "  ScriptApp.getProjectTriggers().forEach(function(t) {",
+          '    if (t.getHandlerFunction() === "sendDailyOperationsReport") ScriptApp.deleteTrigger(t);',
+          "  });",
+          '  ScriptApp.newTrigger("sendDailyOperationsReport").timeBased().everyDays(1).atHour(8).create();',
+          "  sendDailyOperationsReport(); // إرسال تقرير تجريبي فوري الآن",
+          "}",
+          "",
+          "function sendDailyOperationsReport() {",
+          "  var lines = [];",
+          "  var warnings = [];",
+          "  PLATFORMS.forEach(function(p) {",
+          "    var ss = SpreadsheetApp.openById(p.sheetId);",
+          '    var sh = ss.getSheetByName("Codes");',
+          "    if (!sh) return;",
+          "    var data = sh.getDataRange().getValues();",
+          "    var unused = 0, used = 0, vipUsed = 0, byPlan = {};",
+          "    for (var i = 1; i < data.length; i++) {",
+          "      var row = data[i];",
+          "      var code = String(row[0] || '');",
+          "      if (!code) continue;",
+          "      var isBio = p.mode === 'bio';",
+          "      var status = String(isBio ? row[10] : row[6]).toUpperCase();",
+          "      var activated = String(isBio ? row[5] : row[7]);",
+          "      var planKey = isBio ? String(row[1]) : (String(row[1]) + '-' + String(row[2]));",
+          "      if (!byPlan[planKey]) byPlan[planKey] = 0;",
+          "      if (status === 'ACTIVE' && !activated) {",
+          "        unused++;",
+          "        byPlan[planKey]++;",
+          "      } else if (activated) {",
+          "        used++;",
+          "        if (code.indexOf('VIP5') !== -1) vipUsed++;",
+          "      }",
+          "    }",
+          '    lines.push("• " + p.name + " | مفعّل: " + used + " | متاح للبيع: " + unused + " | أكواد VIP مستخدمة: " + vipUsed);',
+          "    Object.keys(byPlan).forEach(function(k) {",
+          "      if (k.indexOf('VIP') === -1 && byPlan[k] < LOW_STOCK_THRESHOLD) {",
+          '        warnings.push("⚠️ تنبيه نفاد مخزون في [" + p.name + " — " + k + "]: المتبقي " + byPlan[k] + " أكواد فقط!");',
+          "      }",
+          "    });",
+          "  });",
+          "  var subject = (warnings.length ? '⚠️ تنبيه مخزون + ' : '📊 ') + 'التقرير اليومي لمنصات الرخصة المهنية';",
+          "  var body = 'صباح الخير، إليك ملخص حالة منصاتك اليوم:\\n\\n' + lines.join('\\n') +",
+          "    (warnings.length ? '\\n\\nتنبيهات عاجلة:\\n' + warnings.join('\\n') : '\\n\\n✅ مخزون جميع الباقات آمن فوق الحد الأدنى.');",
+          "  MailApp.sendEmail(ADMIN_EMAIL, subject, body);",
+          "}"
+        ].join("\n");
+      }
+
+      function renderEmailSection() {
+        document.getElementById("cfg-email").value = state.email;
+        document.getElementById("cfg-threshold").value = state.lowStockThreshold;
+        document.getElementById("inline-email-ref").textContent = state.email;
+        document.getElementById("gas-code-box").textContent = buildGasScript();
+      }
+
+      function renderAnalytics() {
+        const g = state.goals;
+        document.getElementById("goal-14d").value = g.p14;
+        document.getElementById("goal-60d").value = g.p60;
+        document.getElementById("goal-90d").value = g.p90;
+        document.getElementById("goal-platforms").value = g.platforms;
+
+        const r14 = g.p14 * 49 * g.platforms;
+        const r60 = g.p60 * 89 * g.platforms;
+        const r90 = g.p90 * 349 * g.platforms;
+        const total = r14 + r60 + r90;
+        const totalSubs = (g.p14 + g.p60 + (g.p90 * 5)) * g.platforms;
+
+        document.getElementById("calc-total-rev").textContent = total.toLocaleString("en-US") + " ريال";
+        document.getElementById("calc-total-subs").textContent = totalSubs.toLocaleString("en-US") + " متدرب مستفيد شهرياً (بتكلفة تشغيل 0 ريال)";
+        updateKPIs();
+
+        const ctx = document.getElementById("revenue-chart");
+        if (!ctx || typeof Chart === "undefined") return;
+        if (revChart) revChart.destroy();
+        revChart = new Chart(ctx, {
+          type: "bar",
+          data: {
+            labels: ["المراجعة المركزة (14 يوماً)", "الجاهزية الكاملة (60 يوماً)", "باقة الزملاء (90 يوماً)"],
+            datasets: [{
+              label: "العائد الشهري المستهدف (ريال)",
+              data: [r14, r60, r90],
+              backgroundColor: ["#06b6d4", "#10b981", "#f59e0b"],
+              borderRadius: 10
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true } }
+          }
+        });
+      }
+
+      // Tabs switching
+      document.querySelectorAll(".tab-btn").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          const target = btn.getAttribute("data-tab");
+          document.querySelectorAll(".tab-btn").forEach(function(b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          ["platforms", "vip", "tasks", "email", "analytics"].forEach(function(v) {
+            document.getElementById("view-" + v).classList.toggle("hidden", v !== target);
+          });
+          if (target === "analytics") renderAnalytics();
+        });
+      });
+
+      // VIP filters
+      document.querySelectorAll(".vip-filter-btn").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          currentVipFilter = btn.getAttribute("data-vip-filter");
+          document.querySelectorAll(".vip-filter-btn").forEach(function(b) {
+            b.className = "vip-filter-btn px-3 py-1.5 rounded-lg bg-white/15 text-white text-xs font-bold cursor-pointer";
+          });
+          btn.className = "vip-filter-btn px-3 py-1.5 rounded-lg bg-white text-slate-900 text-xs font-bold cursor-pointer";
+          renderVipCodes();
+        });
+      });
+
+      // Task filters & form
+      document.querySelectorAll(".task-filter-btn").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          currentTaskFilter = btn.getAttribute("data-task-filter");
+          document.querySelectorAll(".task-filter-btn").forEach(function(b) {
+            b.className = "task-filter-btn px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer";
+          });
+          btn.className = "task-filter-btn px-3.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer";
+          renderTasks();
+        });
+      });
+
+      document.getElementById("form-add-task").addEventListener("submit", function(e) {
+        e.preventDefault();
+        const title = document.getElementById("task-title").value.trim();
+        if (!title) return;
+        state.tasks.unshift({
+          id: "t" + Date.now(),
+          title: title,
+          platform: document.getElementById("task-platform").value,
+          priority: document.getElementById("task-priority").value,
+          due: document.getElementById("task-date").value,
+          done: false
+        });
+        saveState();
+        document.getElementById("task-title").value = "";
+        renderTasks();
+        updateKPIs();
+        showToast("تمت إضافة المهمة بنجاح");
+      });
+
+      document.getElementById("btn-export-all-ics").addEventListener("click", function() {
+        const open = state.tasks.filter(function(t) { return !t.done; });
+        if (!open.length) { showToast("لا توجد مهام نشطة لتصديرها"); return; }
+        downloadFile("etec-pro-tasks.ics", makeIcsForTasks(open), "text/calendar;charset=utf-8");
+        showToast("تم تصدير " + open.length + " مهام إلى ملف التقويم");
+      });
+
+      // Email config & script copy
+      document.getElementById("btn-save-email-cfg").addEventListener("click", function() {
+        const em = document.getElementById("cfg-email").value.trim();
+        const th = parseInt(document.getElementById("cfg-threshold").value, 10);
+        if (em) state.email = em;
+        if (!isNaN(th) && th > 0) state.lowStockThreshold = th;
+        saveState();
+        renderEmailSection();
+        updateKPIs();
+        showToast("تم حفظ الإعدادات وتحديث السكربت");
+      });
+
+      document.getElementById("btn-copy-gas").addEventListener("click", function() {
+        copyText(buildGasScript(), "تم نسخ سكربت إشعارات البريد اليومية");
+      });
+
+      document.getElementById("btn-send-mailto-summary").addEventListener("click", function() {
+        const open = state.tasks.filter(function(t) { return !t.done; }).map(function(t, i) { return (i + 1) + ". [" + t.platform + "] " + t.title; }).join("\n");
+        const body = "ملخص المهام النشطة في مركز قيادة منصات الرخصة المهنية:\n\n" + (open || "لا توجد مهام معلقة حالياً.");
+        window.location.href = "mailto:" + encodeURIComponent(state.email) + "?subject=" + encodeURIComponent("تذكير مهام منصات الرخصة المهنية") + "&body=" + encodeURIComponent(body);
+      });
+
+      // Revenue goal inputs
+      document.querySelectorAll(".goal-input").forEach(function(inp) {
+        inp.addEventListener("input", function() {
+          state.goals = {
+            p14: Math.max(0, parseInt(document.getElementById("goal-14d").value, 10) || 0),
+            p60: Math.max(0, parseInt(document.getElementById("goal-60d").value, 10) || 0),
+            p90: Math.max(0, parseInt(document.getElementById("goal-90d").value, 10) || 0),
+            platforms: Math.max(1, parseInt(document.getElementById("goal-platforms").value, 10) || 1)
+          };
+          saveState();
+          renderAnalytics();
+        });
+      });
+
+      // Add Platform Modal
+      const modal = document.getElementById("modal-add-platform");
+      function closeModal() { modal.classList.add("hidden"); }
+      document.getElementById("btn-open-add-platform").addEventListener("click", function() { modal.classList.remove("hidden"); });
+      document.getElementById("btn-close-modal").addEventListener("click", closeModal);
+      document.getElementById("btn-cancel-modal").addEventListener("click", closeModal);
+
+      document.getElementById("form-add-platform").addEventListener("submit", function(e) {
+        e.preventDefault();
+        const name = document.getElementById("np-name").value.trim();
+        if (!name) return;
+        const sallaUrl = document.getElementById("np-salla").value.trim();
+        state.platforms.push({
+          id: "plat-" + Date.now(),
+          name: name,
+          subtitle: document.getElementById("np-sub").value.trim(),
+          status: document.getElementById("np-status").value,
+          liveUrl: document.getElementById("np-live").value.trim(),
+          sheetUrl: document.getElementById("np-sheet").value.trim(),
+          githubUrl: "",
+          sallaLinks: sallaUrl ? [{ label: "صفحة المتجر في سلة", url: sallaUrl }] : [],
+          builtin: false
+        });
+        saveState();
+        document.getElementById("form-add-platform").reset();
+        closeModal();
+        renderPlatforms();
+        updateKPIs();
+        showToast("تمت إضافة المنصة الجديدة بنجاح");
+      });
+
+      // Export / Import JSON
+      document.getElementById("btn-export-json").addEventListener("click", function() {
+        downloadFile("etec-pro-command-hub-backup.json", JSON.stringify(state, null, 2), "application/json;charset=utf-8");
+        showToast("تم تنزيل نسخة احتياطية من إعدادات اللوحة");
+      });
+
+      document.getElementById("input-import-json").addEventListener("change", function(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function() {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed);
+            saveState();
+            renderAll();
+            showToast("تمت استعادة النسخة الاحتياطية بنجاح");
+          } catch (err) {
+            showToast("تعذّر قراءة ملف النسخة الاحتياطية");
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      });
+
+      function renderAll() {
+        updateKPIs();
+        renderPlatforms();
+        renderVipCodes();
+        renderTasks();
+        renderEmailSection();
+      }
+
+      // --- PIN Lock Security Module ---
+      const PIN_HASH_KEY = "etec_hub_pin_hash_v1";
+      const PIN_UNLOCK_KEY = "etec_hub_pin_unlock_until_v1";
+      function hashPin(val) {
+        let h = 2166136261;
+        const str = "ETEC-PRO-SALT::" + String(val);
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0).toString(16);
+      }
+      const DEFAULT_PIN_HASH = hashPin("2026");
+
+      function getStoredPinHash() {
+        try {
+          return localStorage.getItem(PIN_HASH_KEY) || DEFAULT_PIN_HASH;
+        } catch (e) {
+          return DEFAULT_PIN_HASH;
+        }
+      }
+
+      function isRememberedUnlocked() {
+        try {
+          const until = Number(localStorage.getItem(PIN_UNLOCK_KEY) || "0");
+          return until > Date.now();
+        } catch (e) {
+          return false;
+        }
+      }
+
+      const pinOverlay = document.getElementById("pin-lock-overlay");
+      const pinInput = document.getElementById("pin-input");
+      const pinError = document.getElementById("pin-error");
+      const pinRemember = document.getElementById("pin-remember");
+
+      function showPinLock() {
+        pinInput.value = "";
+        pinError.classList.add("hidden");
+        pinOverlay.classList.remove("hidden");
+        setTimeout(function() { pinInput.focus(); }, 50);
+      }
+
+      function unlockHub() {
+        const entered = pinInput.value.trim();
+        if (hashPin(entered) === getStoredPinHash()) {
+          if (pinRemember.checked) {
+            try {
+              localStorage.setItem(PIN_UNLOCK_KEY, String(Date.now() + 7 * 24 * 60 * 60 * 1000));
+            } catch (e) {}
+          }
+          pinOverlay.classList.add("hidden");
+          pinError.classList.add("hidden");
+          pinInput.value = "";
+          showToast("مرحباً بك في مركز القيادة");
+        } else {
+          pinError.classList.remove("hidden");
+          pinInput.value = "";
+          pinInput.focus();
+        }
+      }
+
+      document.querySelectorAll(".pin-key").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          if (pinInput.value.length < 8) {
+            pinInput.value += btn.getAttribute("data-pin-key");
+            pinError.classList.add("hidden");
+          }
+        });
+      });
+
+      document.getElementById("btn-pin-clear").addEventListener("click", function() {
+        pinInput.value = "";
+        pinError.classList.add("hidden");
+      });
+
+      document.getElementById("btn-pin-back").addEventListener("click", function() {
+        pinInput.value = pinInput.value.slice(0, -1);
+      });
+
+      document.getElementById("btn-pin-unlock").addEventListener("click", unlockHub);
+      pinInput.addEventListener("keydown", function(e) {
+        if (e.key === "Enter") unlockHub();
+      });
+
+      document.getElementById("btn-lock-now").addEventListener("click", function() {
+        try { localStorage.removeItem(PIN_UNLOCK_KEY); } catch (e) {}
+        showPinLock();
+      });
+
+      // Change PIN modal logic
+      const pinChangeModal = document.getElementById("pin-change-modal");
+      const pinCurrentInput = document.getElementById("pin-current-input");
+      const pinNewInput = document.getElementById("pin-new-input");
+      const pinConfirmInput = document.getElementById("pin-confirm-input");
+      const pinChangeError = document.getElementById("pin-change-error");
+
+      function closePinModal() {
+        pinChangeModal.classList.add("hidden");
+        pinCurrentInput.value = "";
+        pinNewInput.value = "";
+        pinConfirmInput.value = "";
+        pinChangeError.classList.add("hidden");
+      }
+
+      document.getElementById("btn-open-pin-modal").addEventListener("click", function() {
+        pinChangeModal.classList.remove("hidden");
+        pinChangeError.classList.add("hidden");
+        setTimeout(function() { pinCurrentInput.focus(); }, 50);
+      });
+      document.getElementById("btn-close-pin-modal").addEventListener("click", closePinModal);
+      document.getElementById("btn-cancel-pin-modal").addEventListener("click", closePinModal);
+
+      document.getElementById("btn-save-new-pin").addEventListener("click", function() {
+        const cur = pinCurrentInput.value.trim();
+        const nxt = pinNewInput.value.trim();
+        const cnf = pinConfirmInput.value.trim();
+        if (hashPin(cur) !== getStoredPinHash()) {
+          pinChangeError.textContent = "الرمز السري الحالي غير صحيح.";
+          pinChangeError.classList.remove("hidden");
+          return;
+        }
+        if (!/^[0-9]{4,8}$/.test(nxt)) {
+          pinChangeError.textContent = "يجب أن يتكون الرمز الجديد من 4 إلى 8 أرقام فقط.";
+          pinChangeError.classList.remove("hidden");
+          return;
+        }
+        if (nxt !== cnf) {
+          pinChangeError.textContent = "الرمز الجديد وتأكيده غير متطابقين.";
+          pinChangeError.classList.remove("hidden");
+          return;
+        }
+        try {
+          localStorage.setItem(PIN_HASH_KEY, hashPin(nxt));
+        } catch (e) {}
+        closePinModal();
+        showToast("تم تحديث الرمز السري بنجاح");
+      });
+
+      renderAll();
+      if (isRememberedUnlocked()) {
+        pinOverlay.classList.add("hidden");
+      } else {
+        showPinLock();
+      }
+    })();
+  </script>
+</body>
+</html>
